@@ -178,9 +178,9 @@ Pod продолжает работать, что позволяет сохра�
 
     bash scripts/test-quarantine.sh
 
-Карантин выполняется вручную после подтверждения
-инцидента. Автоматический Response Controller
-предусмотрен архитектурой, но пока не реализован.
+Карантин выполняется вручную либо автоматически
+через Response Controller после получения
+подтвержденного incident record.
 
 NetworkPolicy не заменяет изоляцию Kubernetes Node
 при подтвержденном Container Escape.
@@ -257,5 +257,51 @@ Incident Response, а не изменением GitOps policy.
 - Обнаружен и устранен блокирующий сценарий CE-006.
 - Успешный Container Escape не выполнялся.
 - Полноценная stateful корреляция описана псевдокодом.
-- Автоматический Response Controller не реализован.
+- Automated Response Controller развернут через GitOps.
+- Автоматическое применение quarantine label подтверждено.
+- Обработан симулированный инцидент Container Escape.
 - Полнота покрытия всех сценариев требует тестирования.
+
+## 13. Automated Response Controller
+
+Контроллер реализован на Python и развернут
+в Kubernetes через Flux CD.
+
+Функциональность:
+
+- Получение подтвержденного incident record.
+- Проверка типа инцидента.
+- Проверка namespace и Pod UID.
+- Проверка актуальности события.
+- Проверка разрешения на автоматическое реагирование.
+- Защита от повторной обработки последнего инцидента.
+- Автоматическое применение quarantine label.
+- Формирование JSON Audit Events.
+
+Контроллер использует отдельный ServiceAccount
+и ограниченный Kubernetes RBAC.
+
+Поддерживаемые типы инцидентов:
+
+- CONTAINER_ESCAPE_CONFIRMED
+- ACTIVE_EXPLOITATION_CONFIRMED
+
+### Результаты тестирования
+
+- Response Controller: Running.
+- Simulated Container Escape incident: Processed.
+- Automatic quarantine action: Successful.
+- GitOps deployment: Successful.
+- Observed response time: approximately 11.9 seconds.
+
+### Ограничения
+
+Контроллер получает подтвержденные incident records
+через Kubernetes ConfigMap.
+
+Автоматическая передача событий из Tetragon
+и stateful correlation engine требует интеграции.
+
+Реальная эксплуатация Container Escape не выполнялась.
+Тест подтверждает механизм автоматического реагирования,
+а не успешный выход из контейнера.

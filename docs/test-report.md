@@ -73,3 +73,24 @@ container runtime operations.
 
 Runtime enforcement policies must be validated in
 monitor mode before active blocking is enabled.
+
+## Automated Incident Response Test
+
+Status: Passed for incident processing and label update.
+
+- Incident ID: SIM-T1611-1796933283
+- Incident type: CONTAINER_ESCAPE_CONFIRMED
+- Simulation: true
+- Namespace: runtime-lab
+- Target pod: runtime-test
+- Controller result: QUARANTINED
+- Observed response latency: approximately 11.9 seconds
+- GitOps revision: 73592153
+
+The controller successfully processed a simulated incident
+and applied the quarantine configuration through Kubernetes API.
+
+Actual network isolation must be confirmed by connectivity
+test evidence.
+
+No actual container escape was performed.
