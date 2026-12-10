@@ -12,8 +12,14 @@ spec:
       selectors:
         - matchArgs:
             - index: 0
-              operator: SubString
+              operator: Postfix
               values:
-                - "/ns/"
+                - "/ns/mnt"
+                - "/ns/pid"
+                - "/ns/net"
+                - "/ns/user"
+                - "/ns/ipc"
+                - "/ns/uts"
+                - "/ns/cgroup"
           matchActions:
             - action: Post
