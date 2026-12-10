@@ -1,0 +1,28 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: ce-006-block-setns
+  namespace: runtime-lab
+spec:
+  options:
+    - name: policy-mode
+      value: enforce
+
+  podSelector:
+    matchLabels:
+      security.runtime/enforcement: enabled
+
+  kprobes:
+    - call: sys_setns
+      syscall: true
+
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: int
+
+      selectors:
+        - matchActions:
+            - action: Override
+              argError: -1
