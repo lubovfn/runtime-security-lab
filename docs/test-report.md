@@ -42,3 +42,34 @@ based solely on UID or Kubernetes metadata.
 - No additional Linux capabilities.
 - Seccomp RuntimeDefault enabled.
 - No automatic enforcement.
+
+## FP-004: Runtime Enforcement False Positive
+
+### Observation
+
+The CE-006 setns enforcement policy interfered
+with legitimate runc namespace operations during
+kubectl exec.
+
+### Impact
+
+Container administrative access was disrupted.
+
+### Root Cause
+
+The enforcement policy did not sufficiently
+distinguish workload activity from legitimate
+container runtime operations.
+
+### Corrective Action
+
+- Switch CE-006 to monitor mode.
+- Preserve existing runtime telemetry.
+- Validate process identity and lifecycle context.
+- Use pod network quarantine for incident containment.
+- Perform regression testing before enabling enforcement.
+
+### Lesson Learned
+
+Runtime enforcement policies must be validated in
+monitor mode before active blocking is enabled.
