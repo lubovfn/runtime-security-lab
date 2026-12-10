@@ -1,0 +1,78 @@
+name: Runtime Security Validation
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  validate:
+
+    name: Validate Runtime Security
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            yamllint shellcheck
+
+      - name: Validate runtime policy YAML
+        run: |
+          yamllint -d relaxed \
+            clusters/lab/policies/
+
+      - name: Validate Kustomize rendering
+        run: |
+          kubectl kustomize \
+            clusters/lab/policies/ \
+            > /tmp/runtime-policies.yaml
+
+          kubectl kustomize \
+            clusters/lab/ \
+            > /tmp/cluster-manifests.yaml
+
+      - name: Validate Python syntax
+        run: |
+          python3 -m py_compile \
+            correlation/analyze-events.py
+
+      - name: Run correlation unit tests
+        run: |
+          python3 -m unittest discover \
+            -s tests \
+            -p 'test_*.py' \
+            -v
+
+      - name: Validate Bash scripts
+        run: |
+          find scripts -name '*.sh' -print0 |
+            xargs -0 -r shellcheck
+
+      - name: Generate CI summary
+        run: |
+          echo "## Runtime Security Validation" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "- YAML validation: passed" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "- Kustomize rendering: passed" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "- Correlation unit tests: passed" \
+            >> "$GITHUB_STEP_SUMMARY"
