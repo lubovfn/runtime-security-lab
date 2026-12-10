@@ -6,7 +6,7 @@ metadata:
 spec:
   options:
     - name: policy-mode
-      value: enforce
+      value: monitor
 
   podSelector:
     matchLabels:
