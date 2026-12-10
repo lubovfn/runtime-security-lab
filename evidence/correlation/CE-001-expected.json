@@ -1,0 +1,19 @@
+{
+  "rule_id": "CORR-T1611-001",
+  "policy": "ce-001-namespace-access",
+  "node": "deploy-k8s",
+  "process": "/usr/bin/python3",
+  "pid": 10320,
+  "uid": 0,
+  "syscall": "setns",
+  "return_code": -9,
+  "result": "FAILED",
+  "execution_context": "HOST",
+  "classification": "HOST_NAMESPACE_OPERATION",
+  "severity": "INFO",
+  "alert_generated": false,
+  "container_escape_confirmed": false,
+  "raw_event_retained": true,
+  "evaluation_type": "EXPECTED_RESULT",
+  "context_source": "Controlled host test"
+}

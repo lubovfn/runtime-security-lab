@@ -1,0 +1,57 @@
+RULE_ID = "CORR-T1611-001"
+RULE_NAME = "Container Escape Detection"
+MITRE_ATTACK = "T1611"
+CORRELATION_WINDOW = 120 seconds
+MODE = "DETECTION_ONLY"
+
+ON_EVENT(event):
+
+    kprobe = event.process_kprobe
+
+    IF kprobe IS NULL:
+        RETURN
+
+    IF kprobe.policy_name != "ce-001-namespace-access":
+        RETURN
+
+    process = kprobe.process
+
+    SAVE_RAW_EVENT(event)
+
+    # Determine execution context
+    IF process.pod IS NULL:
+
+        CLASSIFY("HOST_OR_UNKNOWN_CONTEXT")
+        SEVERITY("INFO")
+        RETAIN_FOR_ENRICHMENT(event)
+
+        RETURN
+
+    # Check syscall result
+    result = kprobe.return.int_arg
+
+    IF result IS NULL:
+
+        CLASSIFY("UNKNOWN_OPERATION_RESULT")
+        SEVERITY("LOW")
+
+    ELSE IF result < 0:
+
+        CLASSIFY("FAILED_NAMESPACE_OPERATION")
+        SEVERITY("LOW")
+
+    ELSE IF result == 0:
+
+        CLASSIFY("SUCCESSFUL_NAMESPACE_OPERATION")
+        SEVERITY("MEDIUM")
+
+    # Successful setns alone does not prove escape.
+    # Require additional evidence for escalation.
+
+    CORRELATE_WITH_ADDITIONAL_SIGNALS(
+        node = event.node_name,
+        container = process.pod.container.id,
+        exec_id = process.exec_id,
+        parent_exec_id = process.parent_exec_id,
+        window = CORRELATION_WINDOW
+    )

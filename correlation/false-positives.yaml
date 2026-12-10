@@ -1,0 +1,54 @@
+rule_id: CORR-T1611-001
+mitre_attack: T1611
+correlation_window_seconds: 120
+deduplication_window_seconds: 600
+
+defaults:
+  retain_raw_events: true
+  automatic_response: false
+  missing_metadata: require_enrichment
+
+classification:
+  host_or_unknown_context:
+    severity: info
+    alert: false
+    require_enrichment: true
+
+  failed_namespace_operation:
+    severity: low
+    alert: false
+
+  successful_namespace_operation:
+    severity: medium
+    require_correlation: true
+
+  access_to_own_namespace:
+    severity: info
+    alert: false
+
+  multiple_suspicious_signals:
+    severity: high
+    alert: true
+
+  verified_unauthorized_host_transition:
+    severity: critical
+    alert: true
+
+exceptions:
+  - id: FP-001
+    description: Legitimate container runtime initialization
+    enabled: false
+    require_verified_identity: true
+    require_expected_operation: true
+
+  - id: FP-002
+    description: Approved CNI namespace operations
+    enabled: false
+    require_verified_identity: true
+    require_expected_operation: true
+
+  - id: FP-003
+    description: Approved CSI storage operations
+    enabled: false
+    require_verified_identity: true
+    require_expected_operation: true
