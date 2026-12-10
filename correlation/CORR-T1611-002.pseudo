@@ -1,0 +1,123 @@
+RULE_ID = "CORR-T1611-002"
+RULE_NAME = "Multi-Signal Container Escape Detection"
+MITRE_ATTACK = "T1611"
+WINDOW = 120 seconds
+DEDUP_WINDOW = 600 seconds
+
+POLICY_WEIGHTS = {
+    "ce-001-namespace-access": 30,
+    "ce-002-suspicious-mount": 20,
+    "ce-003-pivot-root": 35,
+    "ce-004-runtime-socket": 40,
+    "ce-005-namespace-file-access": 10
+}
+
+ON_EVENT(event):
+
+    kprobe = event.process_kprobe
+
+    IF kprobe IS NULL:
+        RETURN
+
+    IF kprobe.policy_name NOT IN POLICY_WEIGHTS:
+        RETURN
+
+    SAVE_RAW_EVENT(event)
+
+    context = ENRICH_PROCESS_CONTEXT(event)
+
+    IF context.identity IS UNKNOWN:
+        RETAIN_FOR_ENRICHMENT(event)
+        RETURN
+
+    IF context.is_verified_host_operation:
+        AUDIT(event)
+        RETURN
+
+    IF VERIFIED_UNAUTHORIZED_HOST_TRANSITION(event, context):
+        ALERT(
+            severity = "CRITICAL",
+            classification = "UNAUTHORIZED_HOST_TRANSITION"
+        )
+        RETURN
+
+    IF MATCH_APPROVED_EXCEPTION(event, context):
+        AUDIT(event)
+        RETURN
+
+    IF kprobe.policy_name == "ce-004-runtime-socket":
+
+        IF NOT VERIFIED_RUNTIME_SOCKET(event):
+            AUDIT(event)
+            RETURN
+
+    IF kprobe.policy_name == "ce-005-namespace-file-access":
+
+        IF VERIFIED_OWN_NAMESPACE(event):
+            AUDIT(event)
+            RETURN
+
+        IF NAMESPACE_TARGET_IS_UNKNOWN(event):
+            RETAIN_FOR_ENRICHMENT(event)
+            RETURN
+
+    GROUP_KEY = (
+        event.node_name,
+        context.container_id
+    )
+
+    ADD_TO_WINDOW(GROUP_KEY, event, WINDOW)
+
+    signals = GET_DISTINCT_SIGNALS(
+        GROUP_KEY,
+        WINDOW
+    )
+
+    score = 0
+
+    FOR signal IN signals:
+
+        weight = POLICY_WEIGHTS[signal.policy_name]
+
+        IF signal.result == SUCCESS:
+            weight += 15
+
+        ELSE IF signal.result == FAILED:
+            weight -= 15
+
+        score += MAX(0, weight)
+
+    score = MIN(score, 100)
+
+    IF score >= 80:
+
+        ALERT(
+            severity = "CRITICAL",
+            classification = "HIGH_RISK_RUNTIME_ACTIVITY"
+        )
+
+    ELSE IF score >= 50:
+
+        ALERT(
+            severity = "HIGH",
+            classification = "SUSPECTED_CONTAINER_ESCAPE"
+        )
+
+    ELSE IF score >= 30:
+
+        RECORD(
+            severity = "MEDIUM",
+            classification = "SUSPICIOUS_ACTIVITY"
+        )
+
+    ELSE:
+
+        RECORD(
+            severity = "LOW",
+            classification = "RUNTIME_TELEMETRY"
+        )
+
+    DEDUPLICATE_ALERTS(
+        GROUP_KEY,
+        DEDUP_WINDOW
+    )
