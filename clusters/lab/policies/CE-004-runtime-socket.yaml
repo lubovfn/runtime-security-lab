@@ -1,0 +1,17 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: ce-004-runtime-socket
+spec:
+  kprobes:
+    - call: sys_connect
+      syscall: true
+      return: true
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: sockaddr_un
+      returnArg:
+        index: 0
+        type: int

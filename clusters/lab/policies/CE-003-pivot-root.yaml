@@ -1,0 +1,17 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: ce-003-pivot-root
+spec:
+  kprobes:
+    - call: sys_pivot_root
+      syscall: true
+      return: true
+      args:
+        - index: 0
+          type: string
+        - index: 1
+          type: string
+      returnArg:
+        index: 0
+        type: int
