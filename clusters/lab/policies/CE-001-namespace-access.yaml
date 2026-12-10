@@ -1,8 +1,6 @@
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
-  annotations:
-    lab.runtime-security/revision: "rollback-demo"
   name: ce-001-namespace-access
 spec:
   kprobes:
