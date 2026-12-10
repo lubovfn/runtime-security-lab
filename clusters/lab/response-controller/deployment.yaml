@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runtime-response-controller
+  namespace: runtime-lab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: runtime-response-controller
+  template:
+    metadata:
+      labels:
+        app: runtime-response-controller
+    spec:
+      serviceAccountName: runtime-response-controller
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: controller
+          image: python:3.12-slim
+
+          command:
+            - python3
+            - -u
+            - /app/controller.py
+
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+
+          volumeMounts:
+            - name: controller-code
+              mountPath: /app
+              readOnly: true
+
+      volumes:
+        - name: controller-code
+          configMap:
+            name: runtime-response-code
