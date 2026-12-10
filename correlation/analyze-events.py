@@ -55,6 +55,42 @@ def classify(event):
         else:
             classification = "OTHER_FILE_ACTIVITY"
 
+    elif policy == "ce-004-runtime-socket":
+
+        sockets = [
+            arg["sockaddrun_arg"]
+            for arg in kprobe.get("args", [])
+            if "sockaddrun_arg" in arg
+        ]
+
+        runtime_sockets = {
+            "/run/containerd/containerd.sock",
+            "/run/k3s/containerd/containerd.sock",
+            "/var/run/docker.sock",
+            "/run/docker.sock",
+            "/var/run/crio/crio.sock"
+        }
+
+        if not sockets:
+            classification = "MISSING_SOCKET_METADATA"
+
+        elif not any(
+            s.get("family") == "AF_UNIX"
+            for s in sockets
+        ):
+            classification = "NON_UNIX_SOCKET_ACTIVITY"
+
+        elif any(
+            s.get("family") == "AF_UNIX"
+            and s.get("path") in runtime_sockets
+            for s in sockets
+        ):
+            classification = "RUNTIME_SOCKET_ACCESS_CANDIDATE"
+            severity = "MEDIUM"
+
+        else:
+            classification = "APPLICATION_UNIX_SOCKET"
+
     elif policy == "ce-001-namespace-access":
 
         if result is None:
