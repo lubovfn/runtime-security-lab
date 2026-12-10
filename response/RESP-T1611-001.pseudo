@@ -1,0 +1,53 @@
+RULE_ID = "RESP-T1611-001"
+
+ON_CORRELATED_EVENT(event):
+
+    IF event.namespace != "runtime-lab":
+        AUDIT(event)
+        RETURN
+
+    IF event.container_identity IS NOT VERIFIED:
+        REQUIRE_ENRICHMENT(event)
+        RETURN
+
+    IF event.is_approved_activity:
+        AUDIT(event)
+        RETURN
+
+    IF event.container_escape_confirmed:
+
+        VERIFY_CURRENT_POD_UID()
+
+        CAPTURE_INCIDENT_EVIDENCE()
+
+        QUARANTINE_POD()
+
+        CREATE_CRITICAL_INCIDENT()
+
+        REQUIRE_NODE_INVESTIGATION()
+
+        RETURN
+
+    IF event.active_vulnerability_exploitation_confirmed:
+
+        VERIFY_CURRENT_POD_UID()
+
+        QUARANTINE_POD()
+
+        CREATE_CRITICAL_INCIDENT()
+
+        RETURN
+
+    IF event.critical_vulnerability_detected:
+
+        BLOCK_NEW_DEPLOYMENT()
+
+        CREATE_REMEDIATION_TASK()
+
+        RETURN
+
+    IF event.severity == "HIGH":
+
+        CREATE_SECURITY_ALERT()
+
+        REQUIRE_INVESTIGATION()
