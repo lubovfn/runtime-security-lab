@@ -1,0 +1,17 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: ce-001-namespace-access
+spec:
+  kprobes:
+    - call: sys_setns
+      syscall: true
+      return: true
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: int
+      returnArg:
+        index: 0
+        type: int

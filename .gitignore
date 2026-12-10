@@ -1,0 +1,7 @@
+.env
+*.key
+*.pem
+kubeconfig*
+.kube/
+evidence/raw/
+__pycache__/
