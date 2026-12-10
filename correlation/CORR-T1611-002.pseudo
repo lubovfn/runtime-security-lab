@@ -47,9 +47,34 @@ ON_EVENT(event):
 
     IF kprobe.policy_name == "ce-004-runtime-socket":
 
-        IF NOT VERIFIED_RUNTIME_SOCKET(event):
+        socket = EXTRACT_ARGUMENT(
+            kprobe.args,
+            "sockaddrun_arg"
+        )
+
+        IF socket IS NULL:
+            CLASSIFY("MISSING_SOCKET_METADATA")
+            RETAIN_FOR_ENRICHMENT(event)
+            RETURN
+
+        IF socket.family != "AF_UNIX":
+            CLASSIFY("NON_UNIX_SOCKET_ACTIVITY")
             AUDIT(event)
             RETURN
+
+        IF NOT IS_KNOWN_RUNTIME_SOCKET(socket.path):
+            CLASSIFY("NON_RUNTIME_SOCKET_ACTIVITY")
+            AUDIT(event)
+            RETURN
+
+        IF context.container_id IS UNKNOWN:
+            RETAIN_FOR_ENRICHMENT(event)
+            RETURN
+
+        CLASSIFY("CONTAINER_RUNTIME_SOCKET_ACCESS")
+
+        # Continue to shared correlation window.
+        # Apply policy weight only once.
 
     IF kprobe.policy_name == "ce-005-namespace-file-access":
 
